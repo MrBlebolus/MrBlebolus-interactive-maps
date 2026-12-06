@@ -9,7 +9,7 @@
 <title>ARC Raiders — интерактивная карта</title>
 <style>
 :root{--bg:#10191b;--panel:#172326;--line:#2b3d40;--ink:#e8e2d0;--dim:#8fa3a3;--map:#1d2c2e;
---loot:#f2b134;--ext:#4fd18b;--arc:#ef5b4c;--key:#6ab7ff;--crate:#ff5fd2}
+--loot:#f2b134;--ext:#4fd18b;--arc:#ef5b4c;--key:#6ab7ff;--crate:#ff5fd2;--ind:#b58cff;--misc:#d0c7a8}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 "Trebuchet MS","Segoe UI",sans-serif;display:flex;flex-direction:column}
@@ -73,6 +73,47 @@ svg.add{cursor:crosshair}
  .tools{right:8px;top:8px}
  #info{left:8px;right:8px;bottom:8px;max-width:none}
 }
+
+.arc-open{margin-left:10px;border-color:var(--arc);color:var(--arc);font-weight:600}
+.arc-open[aria-pressed=true]{background:var(--arc);border-color:var(--arc);color:var(--bg)}
+#arcp,#itp{position:fixed;left:0;right:0;bottom:0;top:var(--hh,56px);z-index:20;background:var(--bg);display:none;flex-direction:column;min-height:0}
+#arcp.show,#itp.show{display:flex}
+.arc-top{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+.arc-top .row{align-items:center}
+.arc-top h2{margin:0;font:700 18px Georgia,serif;white-space:nowrap}
+.arc-chips{display:flex;gap:5px;flex-wrap:wrap}
+.arc-grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-content:start}
+.arc-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--c,var(--dim))}
+.arc-card h3{margin:0;font:700 17px Georgia,serif}
+.arc-en{font-size:12.5px;color:var(--dim);margin-top:-4px}
+.arc-meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.arc-meta span{border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--dim)}
+.arc-meta span.thr{border-color:var(--c);color:var(--c)}
+.arc-card p{margin:0}
+.arc-card .where{color:var(--dim);font-size:14px}
+.arc-card .where b{color:var(--ink);font-weight:600}
+.arc-empty{grid-column:1/-1;color:var(--dim);padding:20px;text-align:center}
+.arc-foot{padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);background:var(--panel)}
+@media(max-width:760px){.arc-open{margin-left:4px;flex:none}.arc-grid{grid-template-columns:1fr;padding:10px}.arc-top{padding:8px 10px}}
+.it-open{border-color:var(--loot);color:var(--loot);font-weight:600}
+.it-open[aria-pressed=true]{background:var(--loot);border-color:var(--loot);color:var(--bg)}
+#itg{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.it-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--dim));border-radius:6px;padding:7px 10px;display:flex;flex-direction:column;font-size:14px}
+.it-card small{color:var(--dim);font-size:11.5px}
+.it-card img,.it-ph{flex:none;width:52px;height:52px;border-radius:6px;background:var(--bg);object-fit:contain}
+.it-ph{display:flex;align-items:center;justify-content:center;font:700 20px Georgia,serif;color:var(--c);border:1px solid var(--line)}
+#itg{display:block;padding:14px 16px}
+.it-sec{margin-bottom:24px}
+.it-h{display:flex;align-items:center;gap:10px;color:var(--c);padding-bottom:6px;border-bottom:2px solid var(--c)}
+.it-h b{font:700 18px Georgia,serif;color:var(--ink)}.it-h small{color:var(--dim);font-size:13px}
+.it-wh{margin:7px 0 11px;color:var(--dim);font-size:13px}
+.it-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+#itg .it-card{display:flex;flex-direction:column;gap:3px;padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px}
+.it-n{font-weight:600;font-size:15px;line-height:1.25}.it-e{color:var(--dim);font-size:12.5px}.it-w{color:var(--dim);font-size:12px;font-style:italic}
+.it-s{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.it-s span{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:12px}
+.it-h svg{width:26px;height:26px;flex:none;cursor:default}
+@media(max-width:760px){#itc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#itc .chip{flex:none;white-space:nowrap}#itp .arc-foot{display:none}#itg{padding:10px}}
 </style>
 </head>
 <body>
@@ -100,11 +141,29 @@ svg.add{cursor:crosshair}
     <div id="info" role="status"></div>
   </div>
 </main>
+<div id="arcp" role="dialog" aria-label="Враги ARC" aria-modal="false">
+  <div class="arc-top">
+    <div class="row"><h2>Враги ARC</h2><input type="search" id="arcq" placeholder="Найти по названию или месту…" aria-label="Поиск по ARC"><button id="arcx" aria-label="Закрыть">✕</button></div>
+    <div class="arc-chips" id="arcc"></div>
+  </div>
+  <div class="arc-grid" id="arcg"></div>
+  <div class="arc-foot">Русские названия взяты из русскоязычных гайдов и могут отличаться от игровых; «рабочий перевод» значит, что в источниках названия на русском нет. Места появления зависят от карты, условий раунда и обновлений игры.</div>
+</div>
+<div id="itp" role="dialog" aria-label="Предметы" aria-modal="false">
+  <div class="arc-top">
+    <div class="row"><h2>Предметы <small id="itn" style="font:400 13px sans-serif;color:var(--dim)"></small></h2><input type="search" id="itq" placeholder="Найти предмет…" aria-label="Поиск по предметам"><button id="itx" aria-label="Закрыть">✕</button></div>
+    <div class="arc-chips" id="itc"></div>
+  </div>
+  <div class="arc-grid" id="itg"></div>
+  <div class="arc-foot">Русские названия рабочие (переведены с английских, в скобках оригинал); названия оружия не переводились. «Где искать» — общее правило для категории. Характеристики оружия — базовый уровень I; источники местами расходятся, у части предметов данных нет. Список собран по открытым вики и может не включать самые свежие добавления.</div>
+</div>
+
 <script>
 const CR=[[391.1,959.8],[389.1,960.2],[379.5,968.4],[395.8,968.8],[402.4,964.6],[399.9,950.2],[387.3,964.7],[390.1,969.8],[403.3,957.1],[392.6,961.1],[382.2,963.6],[394.7,958.0],[388.1,949.5],[396.1,957.0],[382.5,959.5],[391.5,948.1],[391.4,964.4],[395.3,948.7],[379.5,956.1],[500.7,985.1],[509.4,988.9],[500.1,994.1],[501.3,994.7],[508.9,828.8],[613.1,674.9],[610.6,666.2],[615.1,670.1],[588.2,651.1],[609.4,676.7],[607.5,667.5],[605.4,671.1],[614.4,672.7],[607.8,675.3],[629.9,735.6],[587.8,574.0],[589.8,606.4],[600.6,609.2],[590.3,612.8],[603.9,626.2],[587.6,603.9],[598.1,515.3],[592.3,512.7],[609.1,513.7],[596.3,493.8],[595.3,505.7],[614.8,501.0],[592.7,496.3],[600.2,500.0],[598.9,488.5],[604.0,496.1],[595.8,499.2],[599.2,514.4],[622.8,466.7],[609.0,494.7],[602.5,514.9],[589.8,506.2],[587.8,501.3],[715.6,358.8],[713.4,347.7],[642.5,315.2],[650.2,369.1],[714.2,360.7],[689.3,330.9],[688.2,332.6],[679.5,330.1],[677.5,329.3],[691.8,330.4],[821.9,291.1],[813.2,285.0],[823.2,277.7],[808.0,280.9],[814.4,289.3],[819.3,279.4],[828.2,281.5],[819.5,284.8],[815.5,282.3],[812.2,267.3],[809.3,274.1],[818.9,289.2],[827.6,278.3],[815.7,276.8],[822.9,292.6],[814.2,273.4],[829.9,277.3],[915.7,299.6],[749.6,487.8],[418.5,465.9],[420.1,467.8],[413.0,468.7],[432.9,472.8],[422.7,465.6],[419.7,459.9],[418.8,462.2],[420.9,468.5],[419.4,469.1],[433.7,463.8],[414.3,467.6],[417.7,463.5],[428.3,478.9],[418.8,467.4],[416.0,474.6],[428.2,476.2],[435.1,513.8],[423.5,376.0],[400.5,366.9],[517.9,353.6]];
 const CRB=[[482.3,646.9],[461.2,606.4],[701.2,337.4],[630.9,446.2],[650.7,429.4],[580.3,274.1],[485.0,583.8],[466.4,317.6],[637.9,396.8],[662.6,438.2],[417.4,268.3],[426.2,350.2],[623.3,614.3],[542.6,473.6],[604.7,607.9],[628.7,389.5],[649.8,379.8],[599.2,620.4],[504.7,741.6],[323.5,382.6],[385.6,411.2],[329.6,318.0],[460.3,828.7],[474.9,829.6],[369.2,592.7],[314.1,739.5],[565.0,764.1],[273.6,782.4],[393.6,844.2],[287.3,728.8],[377.4,595.1],[309.2,742.2],[474.0,719.4],[400.6,830.5],[552.8,760.8],[303.7,731.6],[574.3,760.1],[608.4,792.4],[610.8,741.6],[724.1,655.0],[762.6,753.4],[692.3,818.2],[749.6,759.2],[784.8,746.0],[697.9,811.8],[751.5,747.9]];
 const CATS={loot:['Лут','--loot'],ext:['Эвакуация','--ext'],arc:['Угроза ARC','--arc'],key:['Ключевые места','--key'],crate:['Оружейные ящики','--crate'],top:['Лут высокого уровня','--arc'],lbl:['Названия мест','--dim']};
 // [название, категория, x, y, описание]
+const CRS=[[426.2,329.8],[568.4,337.5],[528.6,359.9],[374.0,394.0],[368.3,400.5],[346.5,408.1],[360.2,434.8],[314.8,457.0],[687.2,480.4],[469.5,482.0],[387.5,498.6],[488.0,501.3],[487.7,507.2],[480.3,513.5],[536.9,537.3],[329.3,538.9],[403.4,540.3],[663.0,547.1],[385.8,547.9],[291.8,584.2],[477.6,591.7],[304.2,592.2],[304.1,603.7],[314.6,611.6],[487.9,642.2],[349.1,656.4],[396.2,662.1],[623.3,675.2],[518.1,724.4],[556.4,803.6],[606.9,811.0],[386.7,830.7]];
 const MAPS={
 dam:{name:'Dam Battlegrounds',h:1240,crates:CR,tone:'#1f2f2a',blurb:'Бывшее поле боя вокруг плотины: открытые пространства и крупные комплексы.',pois:[
 ['Power Generation Complex','loot',738,246,'Крупный промышленный комплекс в северо-восточной части карты.',[[595,195],[690,185],[770,215],[865,290],[885,335],[800,335],[715,300],[600,270]]],
@@ -117,7 +176,15 @@ dam:{name:'Dam Battlegrounds',h:1240,crates:CR,tone:'#1f2f2a',blurb:'Бывше�
 ['Pale Apartments','key',197,254,'Жилые строения у дороги на северо-западе.',[[150,215],[250,215],[268,285],[200,308],[140,282]]],
 ['Old Battleground','arc',861,574,'Открытая местность на востоке.',[[760,480],[930,480],[965,640],[880,695],[780,640]]]
 ]},
-spaceport:{name:'The Spaceport',h:1139,tone:'#2b2a30',blurb:'Заброшенный космодром: пусковые башни, ангары и склады.',pois:[]},
+spaceport:{name:'The Spaceport',h:1139,crates:CRS,tone:'#2b2a30',blurb:'Заброшенный космодром: пусковые башни, ангары и склады.',pois:[['Arrival Building','top',366.0,411.5,'Зона с красной границей на карте. Оружейные ящики отмечены внутри и рядом.',[[397.5,403.5],[363.9,443.7],[334.7,418.6],[368.3,379.3]]],
+['Launch Towers','top',471.1,511.6,'Зона с красной границей на карте. Оружейные ящики отмечены внутри и рядом.',[[531.7,511.2],[490.7,559.3],[457.6,560.1],[429.5,536.6],[421.1,499.4],[461.2,451.6]]],
+['Departure Building','top',358.3,544.1,'Зона с красной границей на карте. Оружейные ящики отмечены внутри и рядом.',[[410.1,535.2],[374.6,577.6],[343.4,594.8],[321.3,577.0],[321.1,533.9],[355.2,490.4]]],
+['Control Tower A6','top',520.5,641.1,'Зона с красной границей на карте. Оружейные ящики отмечены внутри и рядом.',[[555.2,615.0],[560.1,647.5],[481.4,667.5],[477.6,652.2],[494.0,630.3]]],
+['Container Storage','top',606.4,674.9,'Зона с красной границей на карте. Оружейные ящики отмечены внутри и рядом.',[[641.8,708.4],[592.4,722.4],[570.7,641.0],[620.5,627.9]]],
+['Vehicle Maintenance','loot',520.8,711.0,'Зона с жёлтой границей на карте.',[[548.9,737.1],[526.0,744.0],[501.4,731.1],[491.0,688.8],[533.9,677.3]]],
+['North Trench Tower','loot',558.6,334.3,'Зона с жёлтой границей на карте.',[[558.6,316.3],[576.6,334.3],[558.6,352.4],[540.6,334.3]]],
+['South Trench Tower','loot',540.1,358.5,'Зона с жёлтой границей на карте.',[[540.1,340.5],[558.1,358.5],[540.1,376.6],[522.0,358.5]]],
+['Rocket Assembly','loot',648.7,517.0,'Зона с жёлтой границей на карте.',[[638.5,559.6],[626.5,549.8],[622.7,487.5],[635.8,471.3],[689.1,517.0],[669.9,540.4]]]]},
 buried:{name:'Buried City',h:1173,crates:CRB,tone:'#2d2923',blurb:'Город, наполовину засыпанный песком: тесные улицы и вертикаль.',pois:[
 ['Hospital','top',579.7,278.1,'Медицинские припасы. Лут высокого уровня.',[[528.0,231.5],[564.7,209.8],[632.2,324.3],[594.0,346.8]]],
 ['Space Travel Building','top',676.5,447.6,'Здание с ценным лутом.',[[638.6,420.4],[672.5,400.7],[714.3,475.3],[680.4,494.2]]],
@@ -273,6 +340,150 @@ function endPtr(e){if(!ptrs.delete(e.pointerId))return;
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(e.key==='+'||e.key==='=')zoomAnim(.6);else if(e.key==='-')zoomAnim(1.65);else if(e.key==='0')reset()});
+
+// ===== меню ARC =====
+const ARCS=[
+// [название, тип, угроза, описание, где искать]
+['Wasp','Летающие','Умеренная','Дрон-стрелок: бьёт короткими очередями и меняет позицию. Если сбить двигатели, его труднее отслеживать.','Наружные патрули, часто вместе с Hornet и Firefly.'],
+['Hornet','Летающие','Высокая','Бронированный дрон поддержки. Медленный оглушающий выстрел снимает щит и ненадолго оглушает.','Небольшие стаи вместе с Wasp и Firefly.'],
+['Firefly','Летающие','Высокая','Ближний дрон-огнемёт. После уничтожения оставляет за собой огонь.','Патрули вместе с Wasp и Hornet.'],
+['Snitch','Летающие','Умеренная','Безоружный разведчик. Заметив рейдера, зовёт подкрепление.','Разведывательные патрули: ищет широким лучом сканера.'],
+['Spotter','Летающие','Высокая','Дрон-наводчик. Передаёт Bombardier цель и выдаёт вашу позицию, сам не атакует.','Рядом с Bombardier, обычно парой.'],
+['Rocketeer','Летающие','Критическая','Ракетная платформа. После захвата цели пускает залпы, взрывы достают и за укрытием.','Места с ценным лутом и часть подкреплений.'],
+['Vaporizer','Летающие','—','Лазерный дрон с щитом. Оставляет горящие лужи и может закрыться щитом от гранат.','Воздушное пространство вокруг ARC-операций, например Close Scrutiny. Появляется в важных ARC-встречах.'],
+['ARC Turbine','Летающие','—','Тяжёлая платформа с молниями и минами. Время от времени садится и открывает уязвимые узлы. Добавлена в обновлении Riven Tides.','Парит в небе над Riven Tides и дрейфует над Rust Belt, любит крыши и башни. Не появляется при условии карты ARC Frigate.'],
+['Pop','Наземные','Умеренная','Катящаяся бомба. Коротко пищит и взрывается рядом с целью.','Крупные закрытые помещения, часто вместе с Fireball.'],
+['Fireball','Наземные','Умеренная','Бронированный катящийся огнемёт. Уязвим, когда раскрывает переднюю панель, чтобы жечь рейдеров.','Бункеры и подземелья: входы в метро Buried City, бункер Blue Gate.'],
+['Comet','Наземные','Высокая','Быстрый камикадзе. Бросается на рейдера и взрывается с большим радиусом.','Обычно рядом с крупными ARC. Из стандартных раундов Dam Battlegrounds убран.'],
+['ARC Surveyor','Наземные','—','Бронированный разведчик. Чаще убегает, а передавая луч в небо, открывает ядро. Может протаранить.','Наземные точки передачи сигнала, отмеченные синим лучом.'],
+['Tick','Наземные','Низкая','Мелкий паразит. Падает с потолка, прыгает в голову и пьёт здоровье и щит.','Дремлет на потолках и балках внутри зданий.'],
+['Shredder','Наземные','Высокая','Низко парящая машина. Стреляет картечью, а перед мощным выстрелом останавливается и заряжает его.','В основном Stella Montis (тесные залы). Часть источников считает, что он встречается и на других картах.'],
+['Skulker','Наземные','—','Низко парящий засадник. Стреляет тяжёлыми патронами из хвостовой турели.','Pendola Pass.'],
+['Turret','Стационарные','Умеренная','Неподвижный сканер с пушкой. Простреливает комнату или проход и продолжает бить туда, где видел вас в последний раз.','Здания по всему Rust Belt.'],
+['Sentinel','Стационарные','Высокая','Дальнобойная турель. Берёт цель лазерами, затем делает быстрый мощный выстрел.','Возвышенности и конструкции. Потолочные есть в Stella Montis (Atrium).'],
+['Hydra','Стационарные','—','Неподвижная турель. Выдвигается из пола и ведёт огонь из нескольких стволов в разные стороны.','ARC Frigate и внутри Fallen Emperor. На Frigate респавнится, внутри Fallen Emperor нет.'],
+['Bastion','Крупные','Критическая','Тяжёлый ходок с гатлингом. Охраняет зону, стреляя в последнее замеченное место.','Наземные патрули у охраняемых зон с ресурсами.'],
+['Bombardier','Крупные','Критическая','Миномётный ходок. Бьёт издалека по данным Spotter, может создать ударную волну.','Дальние встречи вместе с парой Spotter.'],
+['Leaper','Крупные','Критическая','Быстрый ходок. Прыгает на цель, при приземлении даёт ударную волну.','Открытые опасные зоны, иногда вместе с мелкими ARC.'],
+['Bully','Крупные','—','Быстрый бронированный боец. Давит рейдеров дробовиком на голове и кластерными бомбами.','Pendola Pass: Piazza della Rupe, Old Town, Railyard, Frozen River.'],
+['Queen','Боссы','Экстремальная','Бронированный босс. Применяет миномёты, лазер, ЭМИ-импульс и удар по земле, охраняет Harvester.','При условии карты Harvester.'],
+['Matriarch','Боссы','Экстремальная','Босс со щитом. Призывает крупных и мелких ARC, бьёт ракетами, газовыми капсулами и светошумовыми гранатами.','Только пока активно условие карты Matriarch: события есть на Dam Battlegrounds, Blue Gate и Spaceport (по одному из источников, на Spaceport при особом условии карты).'],
+['ARC Frigate','События','—','Событие-абордаж: большой корабль с наземными автопушками и ARC на палубах и внутри.','Условие карты ARC Frigate.'],
+['ARC Frigate Cannon','События','—','Отдельная автопушка Frigate, бьёт по земле. О ней предупреждают звук и синие лазеры.','Установлена на Frigate, пока идёт событие.'],
+['ARC Reclaimer','События','—','Не атакует. Это транспорт, поднимающий рейдеров с поверхности на Frigate. Если его отвлечь, закрывается щитом.','Спускается с Frigate и зависает у земли или над крышами. Один из источников указывает Pendola Pass.'],
+['Probe','Промышленные','Низкая','Спускается на карту, берёт пробы грунта и улетает. Это контейнер, который можно вскрыть ради лута; при этом включается сирена.','Dam Battlegrounds, Buried City, Stella Montis (верхний и нижний уровни), Blue Gate, Spaceport.'],
+['Courier','Промышленные','—','Теряет навигацию и падает на землю, высыпая лут.','Те же карты, что и у Probe.'],
+['Harvester','Промышленные','Экстремальная','Не совсем враг, а многоэтапная цель-сооружение. Вокруг него патрулирует Queen, сам он время от времени стреляет.','Dam Battlegrounds, Spaceport, Blue Gate.'],
+['ARC Assessor','Прочие','Умеренная','Безоружная неподвижная машина. Садится и держит позицию, охраняя ценный лут с эскортом ARC; пролом её секций вызывает волны подкрепления.','Садится во время ARC-операции Close Scrutiny.'],
+['Emperor','Прочие','Экстремальная','Огромная машина-ориентир. В источниках сказано, что сразиться с ней пока нельзя. Внутри павшего Emperor стоят Hydra.','Pendola Pass (павший Emperor). На Blue Gate его видно на заднем плане.'],
+['Bison','Прочие','Умеренная','В найденных источниках есть только название и уровень угрозы, описания нет.','Место появления в источниках не указано.'],
+['Grunt','Прочие','Умеренная','В найденных источниках есть только название и уровень угрозы, описания нет.','Место появления в источниках не указано.'],
+['Wasp Husk','Прочие','Умеренная','В найденных источниках есть только название и уровень угрозы, описания нет.','Место появления в источниках не указано.'],
+['Rocketeer Husk','Прочие','Высокая','В найденных источниках есть только название и уровень угрозы, описания нет.','Место появления в источниках не указано.'],
+['Baron Husk','Прочие','Высокая','В найденных источниках есть только название и уровень угрозы, описания нет.','Место появления в источниках не указано.']
+];
+
+// русские названия: [название, также называют, рабочий ли перевод]
+const RU={
+'Wasp':['Оса','',0],'Hornet':['Шершень','',0],'Firefly':['Светлячок','',0],'Snitch':['Стукач','',0],'Spotter':['Наводчик','',0],'Rocketeer':['Ракетчик','',0],
+'Vaporizer':['Испаритель','Вапорайзер',0],'ARC Turbine':['ARC Турбина','',1],'Pop':['Взрывобот','Поп-бот',0],'Fireball':['Огнешар','Огненный шар',0],'Comet':['Комета','',0],
+'ARC Surveyor':['Наблюдатель','Инспектор',1],'Tick':['Блоха','Клещ',0],'Shredder':['Измельчитель','',0],'Skulker':['Скулкер','',1],'Turret':['Турель','',0],
+'Sentinel':['Часовой','Страж',0],'Hydra':['Гидра','',0],'Bastion':['Бастион','',0],'Bombardier':['Бомбардир','',0],'Leaper':['Прыгун','',0],'Bully':['Булли','',1],
+'Queen':['Королева','',0],'Matriarch':['Матриарх','',0],'ARC Frigate':['Фрегат ARC','Фрегат',0],'ARC Frigate Cannon':['Пушка фрегата','',1],'ARC Reclaimer':['Дрон-утилизатор','Дрон-сборщик',1],
+'Probe':['Зонд ARC','',0],'Courier':['Доставщик ARC','',0],'Harvester':['Сборщик ARC','Комбайн',0],'ARC Assessor':['Оценщик ARC','',1],'Emperor':['Император','',0],
+'Bison':['Бизон','',1],'Grunt':['Громила','',1],'Wasp Husk':['Оболочка осы','',1],'Rocketeer Husk':['Оболочка ракетчика','',1],'Baron Husk':['Оболочка барона','',1]};
+const ARCT=['Все','Летающие','Наземные','Стационарные','Крупные','Боссы','События','Промышленные','Прочие'];
+const ARCC={'Летающие':'--key','Наземные':'--loot','Стационарные':'--dim','Крупные':'--arc','Боссы':'--crate','События':'--ext','Промышленные':'--ind','Прочие':'--misc'};
+const THRC={'Низкая':'--ext','Умеренная':'--loot','Высокая':'--arc','Критическая':'--arc','Экстремальная':'--crate'};
+let arcT='Все';
+function drawArc(){
+ const q=$('#arcq').value.trim().toLowerCase(),g=$('#arcg');g.textContent='';
+ const L=ARCS.filter(a=>(arcT==='Все'||a[1]===arcT)&&(!q||(a[0]+' '+RU[a[0]].slice(0,2).join(' ')+' '+a[3]+' '+a[4]).toLowerCase().includes(q)));
+ if(!L.length){const e=document.createElement('div');e.className='arc-empty';e.textContent='Ничего не найдено';g.append(e);return}
+ L.forEach(a=>{
+  const c=document.createElement('article');c.className='arc-card';c.style.setProperty('--c',`var(${ARCC[a[1]]})`);
+  const r=RU[a[0]],h=document.createElement('h3');h.textContent=r[0]+' ('+a[0]+')';const en=document.createElement('div');en.className='arc-en';en.textContent=r[1]?'Также называют: '+r[1]:'';if(!r[1])en.style.display='none';
+  const m=document.createElement('div');m.className='arc-meta';
+  const t=document.createElement('span');t.textContent=a[1];m.append(t);
+  if(a[2]!=='—'){const s=document.createElement('span');s.className='thr';s.style.setProperty('--c',`var(${THRC[a[2]]})`);s.textContent='Угроза: '+a[2].toLowerCase();m.append(s)}
+  const p=document.createElement('p');p.textContent=a[3];
+  const w=document.createElement('p');w.className='where';const b=document.createElement('b');b.textContent='Где искать: ';w.append(b,document.createTextNode(a[4]));
+  if(r[2]){const tw=document.createElement('span');tw.textContent='рабочий перевод';m.append(tw)}
+  c.append(h,en,m,p,w);g.append(c)})
+}
+function toggleArc(on){
+ const p=$('#arcp');on=on===undefined?!p.classList.contains('show'):on;
+ p.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
+ p.classList.toggle('show',on);$('#arcb').setAttribute('aria-pressed',on);
+ if(on)drawArc()
+}
+ARCT.forEach(n=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',n===arcT);
+ if(ARCC[n])b.style.setProperty('--c',`var(${ARCC[n]})`);b.innerHTML=(ARCC[n]?'<i></i>':'')+'<span></span>';b.querySelector('span').textContent=n;
+ b.onclick=()=>{arcT=n;document.querySelectorAll('#arcc .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));drawArc()};$('#arcc').append(b)});
+{const b=document.createElement('button');b.id='arcb';b.className='arc-open';b.textContent='Враги ARC';b.setAttribute('aria-pressed',false);b.onclick=()=>toggleArc();$('#tabs').append(b)}
+$('#arcx').onclick=()=>toggleArc(false);$('#arcq').oninput=drawArc;
+document.querySelectorAll('#tabs button[data-id]').forEach(b=>b.addEventListener('click',()=>toggleArc(false)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleArc(false)});
+window.addEventListener('resize',()=>{if($('#arcp').classList.contains('show'))$('#arcp').style.setProperty('--hh',document.querySelector('header').offsetHeight+'px')});
+
+// ===== меню предметов =====
+const ITS=[
+['Быстрое использование','--ext','Acoustic Guitar|Adrenaline Shot|Agave Juice|Bandage|Barricade Kit|Binoculars|Blaze Grenade|Blaze Grenade Trap|Blue Light Stick|Deadline|Defibrillator|Door Blocker|Explosive Mine|Firecracker|Fireworks Box|Flame Spray|Fruit Mix|Gas Grenade|Gas Grenade Trap|Gas Mine|Green Light Stick|Heavy Fuze Grenade|Herbal Bandage|Jolt Mine|Li\'l Smoke Grenade|Light Impact Grenade|Lure Grenade|Lure Grenade Trap|Noisemaker|Photoelectric Cloak|Red Light Stick|Remote Raider Flare|Seeker Grenade|Shaker|Shield Recharger|Showstopper|Shrapnel Grenade|Smoke Grenade|Smoke Grenade Trap|Snap Blast Grenade|Snap Hook|Sterilized Bandage|Surge Shield Recharger|Tagging Grenade|Trailblazer|Trigger \'Nade|Vita Shot|Vita Spray|Wolfpack|Yellow Light Stick|Zipline'],
+['Оружие','--arc','Arpeggio (штурмовая)|Bettina (штурмовая)|Kettle (штурмовая)|Rattler (штурмовая)|Tempest (штурмовая)|Bobcat (ПП)|Stitcher (ПП)|Canto (ПП)|Torrente (пулемёт)|IL Toro (дробовик)|Vulcano (дробовик)|Dolabra (дробовик)|Aphelion (боевая винтовка)|Ferro (боевая винтовка)|Renegade (боевая винтовка)|Jupiter (снайперская)|Osprey (снайперская)|Burletta (пистолет)|Hairpin (пистолет)|Venator (пистолет)|Anvil (ручная пушка)|Equalizer (особое)|Hullcracker (особое)'],
+['Модификации оружия','--key','Angled Grip I|Angled Grip II|Angled Grip III|Anvil Splitter|Compensator I|Compensator II|Compensator III|Extended Barrel|Extended Light Mag I|Extended Light Mag II|Extended Light Mag III|Extended Medium Mag I|Extended Medium Mag II|Extended Medium Mag III|Extended Shotgun Mag I|Extended Shotgun Mag II|Extended Shotgun Mag III|Horizontal Grip|Kinetic Converter|Lightweight Stock|Muzzle Brake I|Muzzle Brake II|Muzzle Brake III|Padded Stock|Shotgun Choke I|Shotgun Choke II|Shotgun Choke III|Shotgun Silencer|Silencer I|Silencer II|Silencer III|Stable Stock I|Stable Stock II|Stable Stock III|Vertical Grip I|Vertical Grip II|Vertical Grip III'],
+['Аугментации','--ind','Combat Mk. 1|Combat Mk. 2|Combat Mk. 3 (Aggressive)|Combat Mk. 3 (Flanking)|Free Loadout Augment|Looting Mk. 1|Looting Mk. 2|Looting Mk. 3 (Cautious)|Looting Mk. 3 (Safekeeper)|Looting Mk. 3 (Survivor)|Tactical Mk. 1|Tactical Mk. 2|Tactical Mk. 3 (Defensive)|Tactical Mk. 3 (Healing)'],
+['Щиты','--key','Light Shield|Medium Shield|Heavy Shield'],
+['Боеприпасы','--loot','Energy Clip|Heavy Ammo|Launcher Ammo|Light Ammo|Medium Ammo|Shotgun Ammo'],
+['Ключи','--misc','Blue Gate Cellar Key|Blue Gate Communication Tower Key|Blue Gate Confiscation Room Key|Blue Gate Village Key|Buried City Hospital Key|Buried City JKV Employee Access Card|Buried City Residential Master Key|Buried City Town Hall Key|Dam Control Tower Key|Dam Controlled Access Zone Key|Dam Staff Room Key|Dam Surveillance Key|Dam Testing Annex Key|Patrol Car Key|Raider Hatch Key|Riven Tides Hotel Keycard No. 107|Riven Tides Hotel Keycard No. 113|Riven Tides Hotel Keycard No. 205|Riven Tides Hotel Keycard No. 208|Riven Tides Hotel Keycard No. 311|Riven Tides Hotel Keycard No. 404|Spaceport Container Storage Key|Spaceport Control Tower Key|Spaceport Trench Tower Key|Spaceport Warehouse Key|Stella Montis Archives Key|Stella Montis Assembly Admin Key|Stella Montis Medical Storage Key'],
+['Материалы Topside','--loot','ARC Alloy|ARC Circuitry|ARC Motion Core|ARC Powercell|Battery|Canister|Complex Gun Parts|Duct Tape|Exodus Modules|Great Mullein|Heavy Gun Parts|Light Gun Parts|Magnet|Medium Gun Parts|Moss|Oil|Processor|Rope|Sensors|Shotgun Parts|Simple Gun Parts|Speaker Component|Steel Spring|Synthesized Fuel|Syringe|Voltage Converter|Wires'],
+['Базовые материалы','--dim','Chemicals|Fabric|Metal Parts|Plastic Parts|Rubber Parts'],
+['Улучшенные материалы','--crate','Advanced Electrical Components|Advanced Mechanical Components|Antiseptic|Crude Explosives|Durable Cloth|Electrical Components|Explosive Compound|Magnetic Accelerator|Mechanical Components|Mod Components|Power Rod'],
+['Природа','--ext','Agave|Apricot|Assorted Seeds|Candleberries|Fossilized Lightning|Lemon|Mushroom|Olives|Prickly Pear|Resin|Roots'],
+['Вторсырьё','--ind','Alarm Clock|ARC Coolant|ARC Flex Rubber|ARC Performance Steel|ARC Synthetic Resin|ARC Thermo Lining|Bastion Cell|Bicycle Pump|Bombardier Cell|Broken Flashlight|Broken Guidance System|Broken Handheld Radio|Broken Taser|Burned ARC Circuitry|Camera Lens|Candle Holder|Comet Igniter|Coolant|Cooling Coil|Cooling Fan|Cracked Bioscanner|Crumpled Plastic Bottle|Damaged ARC Motion Core|Damaged ARC Powercell|Damaged Fireball Burner|Damaged Heat Sink|Damaged Rocketeer Driver|Damaged Tick Pod|Damaged Wasp Driver|Deflated Football|Degraded ARC Rubber|Diving Goggles|Dog Collar|Dried Out ARC Resin|Expired Respirator|Fireball Burner|Firefly Burner|Flute|Frequency Modulation Box|Fried Motherboard|Frying Pan|Garlic Press|Geiger Counter|Headphones|Hornet Driver|Household Cleaner|Humidifier|Ice Cream Scooper|Impure ARC Coolant|Industrial Battery|Industrial Charger|Industrial Magnet|Ion Sputter|Laboratory Reagents|Leaper Pulse Unit|Magnetron|Matriarch Reactor|Metal Brackets|Microscope|Mini Centrifuge|Motor|Number Plate|Polluted Air Filter|Pop Trigger|Portable TV|Power Bank|Power Cable|Projector|Queen Reactor|Radio|Radio Relay|Remote Control|Ripped Safety Vest|Rocket Thruster|Rocketeer Driver|Rotary Encoder|Rubber Pad|Ruined Accordion|Ruined Augment|Ruined Baton|Ruined Handcuffs|Ruined Parachute|Ruined Riot Shield|Ruined Tactical Vest|Rusted Bolts|Rusted Gear|Rusted Shut Medical Kit|Rusted Tools|Rusty ARC Steel|Sample Cleaner|Sentinel Firing Core|Shredder Gyro|Signal Amplifier|Snitch Scanner|Spectrometer|Spotter Relay|Spring Cushion|Surveyor Vault|Tattered ARC Lining|Tattered Clothes|Telemetry Transceiver|Thermostat|Tick Pod|Toaster|Torn Blanket|Turbo Pump|Unusable Weapon|Wasp Driver|Water Filter|Water Pump'],
+['Безделушки','--crate','"Twilight Compass" Ship Model|Air Freshener|Alien Duck|Bloated Tuna Can|Breathtaking Snow Globe|Burnt-out Candles|Cat Bed|Coffee Pot|Dart Board|Doodly Duck|Empty Wine Bottle|Expired Pasta|Faded Photograph|Familiar Duck|Film Reel|Fine Wristwatch|Flashy Duck|Gentle Duck|Lance\'s Mixtape (5th Edition)|Light Bulb|Music Album|Music Box|Painted Box|Playing Cards|Poster of Natural Wonders|Pottery|Recorder|Red Coral Jewelry|Rosary|Rubber Duck|Silver Teaspoon Set|Statuette|Torn Book|Tropical Duck|Vase|Very Comfortable Pillow'],
+['Прочее','--misc','Advanced ARC Powercell|Fertilizer|Volcanic Rock']
+].map(([c,v,l])=>({c,v,l:l.split('|')}));
+const ITR={"Быстрое использование": "Акустическая гитара|Адреналиновый шприц|Сок агавы|Бинт|Набор для баррикады|Бинокль|Зажигательная граната|Зажигательная ловушка|Синяя светошашка|Дедлайн|Дефибриллятор|Блокиратор двери|Фугасная мина|Петарда|Коробка фейерверков|Огнемётный спрей|Фруктовая смесь|Газовая граната|Газовая ловушка|Газовая мина|Зелёная светошашка|Тяжёлая запальная граната|Травяной бинт|Шоковая мина|Малая дымовая граната|Лёгкая ударная граната|Граната-приманка|Ловушка-приманка|Шумелка|Фотоэлектрический плащ|Красная светошашка|Дистанционная сигнальная ракета|Самонаводящаяся граната|Шейкер|Зарядник щита|Шоустоппер|Осколочная граната|Дымовая граната|Дымовая ловушка|Граната-хлопушка|Крюк-кошка|Стерильный бинт|Зарядник щита «Всплеск»|Маркерная граната|Следопыт|Граната-детонатор|Вита-шот|Вита-спрей|Волчья стая|Жёлтая светошашка|Зиплайн", "Модификации оружия": "Угловая рукоять I|Угловая рукоять II|Угловая рукоять III|Разветвитель Anvil|Компенсатор I|Компенсатор II|Компенсатор III|Удлинённый ствол|Расширенный магазин (лёгкий) I|Расширенный магазин (лёгкий) II|Расширенный магазин (лёгкий) III|Расширенный магазин (средний) I|Расширенный магазин (средний) II|Расширенный магазин (средний) III|Расширенный магазин (дробовик) I|Расширенный магазин (дробовик) II|Расширенный магазин (дробовик) III|Горизонтальная рукоять|Кинетический преобразователь|Лёгкий приклад|Дульный тормоз I|Дульный тормоз II|Дульный тормоз III|Мягкий приклад|Чок для дробовика I|Чок для дробовика II|Чок для дробовика III|Глушитель для дробовика|Глушитель I|Глушитель II|Глушитель III|Стабильный приклад I|Стабильный приклад II|Стабильный приклад III|Вертикальная рукоять I|Вертикальная рукоять II|Вертикальная рукоять III", "Аугментации": "Боевой Mk. 1|Боевой Mk. 2|Боевой Mk. 3 (агрессивный)|Боевой Mk. 3 (фланговый)|Бесплатная аугментация|Мародёрский Mk. 1|Мародёрский Mk. 2|Мародёрский Mk. 3 (осторожный)|Мародёрский Mk. 3 (хранитель)|Мародёрский Mk. 3 (выживший)|Тактический Mk. 1|Тактический Mk. 2|Тактический Mk. 3 (защитный)|Тактический Mk. 3 (лечебный)", "Щиты": "Лёгкий щит|Средний щит|Тяжёлый щит", "Боеприпасы": "Энергообойма|Тяжёлые патроны|Патроны для гранатомёта|Лёгкие патроны|Средние патроны|Патроны для дробовика", "Ключи": "Ключ от подвала (Blue Gate)|Ключ от вышки связи (Blue Gate)|Ключ от комнаты конфискации (Blue Gate)|Ключ от деревни (Blue Gate)|Ключ от больницы (Buried City)|Пропуск сотрудника JKV (Buried City)|Мастер-ключ жилых домов (Buried City)|Ключ от ратуши (Buried City)|Ключ от диспетчерской башни (Dam)|Ключ зоны контролируемого доступа (Dam)|Ключ от комнаты персонала (Dam)|Ключ от поста наблюдения (Dam)|Ключ от Testing Annex (Dam)|Ключ от патрульной машины|Ключ от люка рейдеров|Карта отеля №107 (Riven Tides)|Карта отеля №113 (Riven Tides)|Карта отеля №205 (Riven Tides)|Карта отеля №208 (Riven Tides)|Карта отеля №311 (Riven Tides)|Карта отеля №404 (Riven Tides)|Ключ от контейнерного склада (Spaceport)|Ключ от диспетчерской башни (Spaceport)|Ключ от траншейной башни (Spaceport)|Ключ от склада (Spaceport)|Ключ от архива (Stella Montis)|Ключ администрации сборки (Stella Montis)|Ключ от медсклада (Stella Montis)", "Материалы Topside": "Сплав ARC|Схемы ARC|Двигательное ядро ARC|Энергоячейка ARC|Аккумулятор|Канистра|Сложные детали оружия|Армированный скотч|Модули «Исход»|Коровяк|Тяжёлые детали оружия|Лёгкие детали оружия|Магнит|Средние детали оружия|Мох|Масло|Процессор|Верёвка|Датчики|Детали дробовика|Простые детали оружия|Компонент динамика|Стальная пружина|Синтетическое топливо|Шприц|Преобразователь напряжения|Провода", "Базовые материалы": "Химикаты|Ткань|Металлические детали|Пластиковые детали|Резиновые детали", "Улучшенные материалы": "Продвинутые электрокомпоненты|Продвинутые механические компоненты|Антисептик|Самодельная взрывчатка|Прочная ткань|Электрокомпоненты|Взрывчатое вещество|Магнитный ускоритель|Механические компоненты|Компоненты модов|Силовой стержень", "Природа": "Агава|Абрикос|Набор семян|Свечные ягоды|Ископаемая молния|Лимон|Гриб|Оливки|Опунция|Смола|Корни", "Вторсырьё": "Будильник|Хладагент ARC|Гибкая резина ARC|Высокопрочная сталь ARC|Синтетическая смола ARC|Термоподкладка ARC|Ячейка бастиона|Велосипедный насос|Ячейка бомбардира|Сломанный фонарик|Сломанная система наведения|Сломанная рация|Сломанный тазер|Сгоревшие схемы ARC|Объектив камеры|Подсвечник|Воспламенитель кометы|Хладагент|Охлаждающий змеевик|Вентилятор охлаждения|Треснувший биосканер|Смятая пластиковая бутылка|Повреждённое двигательное ядро ARC|Повреждённая энергоячейка ARC|Повреждённая горелка огнешара|Повреждённый радиатор|Повреждённый привод ракетчика|Повреждённый кокон блохи|Повреждённый привод осы|Спущенный футбольный мяч|Изношенная резина ARC|Очки для дайвинга|Собачий ошейник|Высохшая смола ARC|Просроченный респиратор|Горелка огнешара|Горелка светлячка|Флейта|Блок частотной модуляции|Сгоревшая материнская плата|Сковорода|Чеснокодавилка|Счётчик Гейгера|Наушники|Привод шершня|Бытовое чистящее средство|Увлажнитель|Ложка для мороженого|Загрязнённый хладагент ARC|Промышленный аккумулятор|Промышленное зарядное устройство|Промышленный магнит|Ионный распылитель|Лабораторные реактивы|Импульсный блок прыгуна|Магнетрон|Реактор матриарха|Металлические кронштейны|Микроскоп|Мини-центрифуга|Мотор|Номерной знак|Грязный воздушный фильтр|Спусковой механизм взрывобота|Портативный телевизор|Пауэрбанк|Силовой кабель|Проектор|Реактор королевы|Радио|Радиоретранслятор|Пульт управления|Рваный сигнальный жилет|Ракетный двигатель|Привод ракетчика|Поворотный энкодер|Резиновая прокладка|Разбитый аккордеон|Испорченная аугментация|Сломанная дубинка|Испорченные наручники|Порванный парашют|Разбитый противоударный щит|Испорченный тактический жилет|Ржавые болты|Ржавая шестерня|Заржавевшая аптечка|Ржавые инструменты|Ржавая сталь ARC|Очиститель образцов|Боевое ядро часового|Гироскоп измельчителя|Усилитель сигнала|Сканер стукача|Спектрометр|Ретранслятор наводчика|Пружинная подушка|Хранилище наблюдателя|Рваная подкладка ARC|Рваная одежда|Телеметрический трансивер|Термостат|Кокон блохи|Тостер|Рваное одеяло|Турбонасос|Негодное оружие|Привод осы|Водяной фильтр|Водяной насос", "Безделушки": "Модель корабля «Twilight Compass»|Освежитель воздуха|Инопланетная уточка|Вздутая банка тунца|Захватывающий снежный шар|Догоревшие свечи|Кошачья лежанка|Кофейник|Мишень для дартса|Уточка-каракуля|Пустая винная бутылка|Просроченная паста|Выцветшая фотография|Знакомая уточка|Киноплёнка|Изящные наручные часы|Броская уточка|Кроткая уточка|Сборник Ланса (5-е издание)|Лампочка|Музыкальный альбом|Музыкальная шкатулка|Расписная шкатулка|Игральные карты|Постер с чудесами природы|Керамика|Блокфлейта|Украшение из красного коралла|Чётки|Резиновая уточка|Набор серебряных ложечек|Статуэтка|Рваная книга|Тропическая уточка|Ваза|Очень удобная подушка", "Прочее": "Продвинутая энергоячейка ARC|Удобрение|Вулканическая порода"};const ITW={"Быстрое использование": "Крафт на верстаках в Speranza; часть лежит в контейнерах.", "Оружие": "Крафт на верстаке оружейника по чертежам (чертежи — лут и награды за квесты).", "Модификации оружия": "Лут в контейнерах; часть крафтится на верстаке оружейника.", "Аугментации": "Крафт по чертежам на верстаке снаряжения; изредка лут.", "Щиты": "Крафт на верстаке снаряжения; изредка лут.", "Боеприпасы": "Крафт на верстаке оружейника; лежат в контейнерах.", "Ключи": "Лут в контейнерах на карте из названия; открывает закрытую комнату там же.", "Материалы Topside": "ARC-материалы падают с врагов ARC; остальное — контейнеры и руины.", "Базовые материалы": "Получают переработкой вторсырья; также лежат в контейнерах.", "Улучшенные материалы": "Крафтятся из материалов на верстаке-переработчике (Refiner).", "Природа": "Растения и плоды на открытых участках карты.", "Вторсырьё": "Лут в контейнерах и зданиях; детали ARC падают с врагов.", "Безделушки": "Жилые и коммерческие зоны (Old World); продаются за монеты.", "Прочее": "Редкий лут: враги ARC и контейнеры."};
+ITS.forEach(k=>{k.r=(ITR[k.c]||'').split('|')});
+const ITE=['Bastion','Bombardier','Comet','Fireball','Firefly','Hornet','Leaper','Matriarch','Pop','Queen','Rocketeer','Sentinel','Shredder','Snitch','Spotter','Surveyor','Tick','Wasp'];
+function itWhere(k,e){if(k.c==='Вторсырьё'){const m=ITE.find(x=>e.includes(x));if(m&&RU[m]||m)return 'Выпадает с врага: '+(RU[m]?RU[m][0]:m)+'.';if(/ARC/.test(e))return 'Падает с врагов ARC.'}return ITW[k.c]}
+const ITSTAT={"Osprey": "Урон 45 · Темп 17.7 · Дальн. 80.3 · Манёвр. 45.9 · Стаб. 89.4 · Скрыт. 12 · Маг. 8 · 7 кг", "Kettle": "Урон 10 · Темп 28 · Дальн. 42.8 · Манёвр. 62.3 · Стаб. 70.6 · Скрыт. 26 · Маг. 20 · 7 кг", "Rattler": "Урон 9 · Темп 33.3 · Дальн. 56.2 · Манёвр. 54.8 · Стаб. 72.2 · Скрыт. 14 · Маг. 10–12 (источники расходятся) · 6 кг", "IL Toro": "Урон 67.5 · Темп 14.3 · Дальн. 20 · Манёвр. 61.1 · Стаб. 80.6 · Скрыт. 18 · Маг. 5 · 8 кг", "Anvil": "Урон 40 · Темп 16.3 · Дальн. 50.2 · Манёвр. 69.1 · Стаб. 75.2 · Скрыт. 10 · Маг. 6 · 5 кг", "Renegade": "Урон 35 · Темп 21 · Дальн. 68.8 · Манёвр. 55.8 · Стаб. 85.7 · Скрыт. 16 · Маг. 8 · 10 кг", "Stitcher": "Урон 7 · Темп 45.3 · Дальн. 42.1 · Манёвр. 73.8 · Маг. 20", "Burletta": "Урон 10 · Темп 28 · Дальн. 41.7 · Манёвр. 84.4 · Стаб. 74.5 · Скрыт. 24 · Маг. 12 · 4 кг", "Torrente": "Урон 8 · Темп 58.3 · Дальн. 49.9 · Манёвр. 37.7 · Стаб. 74.2 · Скрыт. 1 · Маг. 60 · 12 кг", "Bobcat": "Урон 6 · Темп 66.7 · Дальн. 44 · Манёвр. 73.1 · Стаб. 45.9 · Скрыт. 21 · Маг. 30 · 7 кг", "Tempest": "Урон 10 · Темп 36.7 · Дальн. 55.9 · Манёвр. 46 · Стаб. 78.9 · Скрыт. 14 · Маг. 25 · 11 кг", "Hullcracker": "Урон 100 · Темп 20.3 · Дальн. 38.9 · взрывные снаряды, детонируют только при попадании в ARC", "Vulcano": "Урон 49.5 · Темп 26.3 · Дальн. 26", "Venator": "Урон 18 · Темп 36.7 · Дальн. 48.4 · стреляет по два патрона", "Bettina": "Урон 14 · Темп 32 · Дальн. 51.3", "Ferro": "Урон 40 · Темп 6.6 · Дальн. 53.1", "Aphelion": "Урон 40 · Маг. 10 (данные неполные)", "Arpeggio": "Стреляет очередями по 3 патрона", "Jupiter": "Высокоскоростные снаряды, могут поразить несколько целей одним выстрелом", "Free Loadout Augment": "Рюкзак 14 · быстрые 4 · вес 35 кг · сейф 0 · щиты: лёгкие", "Combat Mk. 1": "Рюкзак 16 · быстрые 4 · вес 45 кг · сейф 1 · щиты: лёгкие/средние", "Combat Mk. 2": "Рюкзак 18 · быстрые 4 · вес 55 кг · сейф 1 · +1 слот гранаты · упор на мобильность (щиты по источникам расходятся)", "Combat Mk. 3 (Aggressive)": "Рюкзак 18 · быстрые 4 · вес 64 кг · сейф 1 · щиты: все · +2 слота гранат · регенерация 2 HP/5 с (пауза 30 с после урона)", "Combat Mk. 3 (Flanking)": "Рюкзак 20 · быстрые 5 · вес 60 кг · сейф 2 · щиты: все · +2 слота безделушек · сохраняет основное оружие (эпик/легенд.)", "Looting Mk. 1": "Рюкзак 18 · быстрые 4 · вес 50 кг · сейф 1 · щиты: лёгкие", "Looting Mk. 2": "Рюкзак 22 · быстрые 4 · вес 60 кг · сейф 2 · щиты: лёгкие · +3 слота безделушек", "Looting Mk. 3 (Cautious)": "Рюкзак 24 · быстрые 5 · вес 70 кг · сейф 2 · щиты: лёгкие · адреналин при разрушении щита (с перезарядкой)", "Looting Mk. 3 (Safekeeper)": "Рюкзак 18 · быстрые 4 · вес 65 кг · сейф 1 · щиты: все · +2 слота безделушек", "Looting Mk. 3 (Survivor)": "Рюкзак 20 · быстрые 5 · вес 80 кг · сейф 3 · щиты: лёгкие/средние · +1 слот утилит", "Tactical Mk. 1": "Рюкзак 15 · быстрые 5 · вес 40 кг · сейф 1 · щиты: лёгкие/средние", "Tactical Mk. 2": "Рюкзак 17 · быстрые 5 · вес 45 кг · сейф 1 · щиты: лёгкие/средние · +1 слот утилит · дым при разрушении щита (с перезарядкой)", "Tactical Mk. 3 (Defensive)": "Рюкзак 20 · быстрые 5 · вес 60 кг · сейф 1 · щиты: все · +2 слота безделушек · встроенный зарядник щита, работает на бегу", "Tactical Mk. 3 (Healing)": "Рюкзак 16 · быстрые 4 · вес 55 кг · сейф 3 · щиты: лёгкие/средние · +3 медслота · лечащее облако при воскрешении (20 HP/10 с, перезарядка 30 с)", "Compensator I": "−25% разброса за выстрел", "Compensator II": "−35% разброса за выстрел", "Compensator III": "−50% разброса за выстрел · износ +20%", "Muzzle Brake I": "−15% вертикальной и горизонтальной отдачи", "Muzzle Brake II": "−20% вертикальной и горизонтальной отдачи", "Muzzle Brake III": "−25% вертикальной и горизонтальной отдачи · износ +20%", "Silencer I": "−20% шума", "Silencer II": "−40% шума", "Silencer III": "Сильно снижает шум · быстрее изнашивает оружие", "Vertical Grip I": "−20% вертикальной отдачи", "Vertical Grip II": "Снижает вертикальную отдачу (точное значение не найдено)", "Vertical Grip III": "Сильнее всего снижает вертикальную отдачу · +30% к скорости прицеливания", "Padded Stock": "−15% отдачи, −20% разброса · дольше достаётся, медленнее прицеливание", "Lightweight Stock": "Быстрее прицеливание (в тестах до +200%)", "Extended Barrel": "Выше скорость пули и дальность до спада урона · больше вертикальной отдачи", "Extended Light Mag I": "+5 патронов в магазине"};
+const ITSC=['Оружие','Аугментации','Модификации оружия'];
+const ITI={"Быстрое использование": "M12 5v14M5 12h14M6 3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6a3 3 0 013-3z", "Оружие": "M3 10h13l2-2h3v4h-4l-1 3h-3l-1-3H3z", "Модификации оружия": "M12 8a4 4 0 100 8 4 4 0 000-8zM12 3v3M12 18v3M3 12h3M18 12h3", "Аугментации": "M8 8a4 4 0 018 0v1H8zM6 9h12v11H6zM9 14h6", "Щиты": "M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z", "Боеприпасы": "M9 20V9a3 3 0 016 0v11zM9 16h6", "Ключи": "M8 9a3 3 0 100 6 3 3 0 000-6zM11 12h10M18 12v4M21 12v3", "Материалы Topside": "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500", "Базовые материалы": "M4 14h7v6H4zM13 14h7v6h-7zM8.500 8h7v6h-7z", "Улучшенные материалы": "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4", "Природа": "M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8", "Вторсырьё": "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", "Безделушки": "M12 3l3 6 6 1-4.500 4.500L17.500 21 12 18l-5.500 3 1-6.500L3 10l6-1z", "Прочее": "M12 4a8 8 0 100 16 8 8 0 000-16zM12 11a1 1 0 100 2 1 1 0 000-2z"};
+let itT='Все';
+function drawIt(){
+ const q=$('#itq').value.trim().toLowerCase(),g=$('#itg');g.textContent='';let n=0;
+ const mk=(c,t,p)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;p&&p.append(e);return e};
+ ITS.forEach(k=>{if(itT!=='Все'&&k.c!==itT)return;
+  const grid=mk('it-grid'),sec=document.createElement('section');sec.className='it-sec';sec.style.setProperty('--c',`var(${k.v})`);let cnt=0;
+  k.l.forEach((x,i)=>{const r=k.r[i]||'';if(q&&!(x+' '+r).toLowerCase().includes(q))return;cnt++;
+   const d=mk('it-card',''),m=x.match(/^(.*?) \((.*)\)$/),plain=!r&&m&&!x.includes('Mk.');
+   mk('it-n',r||(plain?m[1]:x),d);
+   if(r)mk('it-e',x,d);else if(plain)mk('it-e',m[2],d);
+   const w=itWhere(k,x);if(w!==ITW[k.c])mk('it-w',w,d);
+   if(ITSC.includes(k.c)){const st=ITSTAT[x]||ITSTAT[x.replace(/ \(.*/,'')],box=mk('it-s','',d);
+    (st?st.split(' · '):['нет данных']).forEach(z=>{const sp=document.createElement('span');sp.textContent=z;box.append(sp)})}
+   grid.append(d)});
+  if(!cnt)return;n+=cnt;
+  const h=mk('it-h','',sec);h.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+ITI[k.c]+'"/></svg><b></b><small></small>';
+  h.querySelector('b').textContent=k.c;h.querySelector('small').textContent=cnt;
+  const p=document.createElement('p');p.className='it-wh';p.textContent='Где искать: '+ITW[k.c];sec.append(p,grid);g.append(sec)});
+ if(!n){mk('arc-empty','Ничего не найдено',g)}
+ $('#itn').textContent='· '+n}
+function toggleIt(on){
+ const p=$('#itp');on=on===undefined?!p.classList.contains('show'):on;
+ if(on)toggleArc(false);
+ p.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
+ p.classList.toggle('show',on);$('#itb').setAttribute('aria-pressed',on);if(on)drawIt()}
+['Все',...ITS.map(k=>k.c)].forEach(n=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',n===itT);
+ const k=ITS.find(x=>x.c===n);if(k)b.style.setProperty('--c',`var(${k.v})`);b.innerHTML=(k?'<i></i>':'')+'<span></span>';b.querySelector('span').textContent=n;
+ b.onclick=()=>{itT=n;document.querySelectorAll('#itc .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));drawIt()};$('#itc').append(b)});
+{const b=document.createElement('button');b.id='itb';b.className='arc-open it-open';b.textContent='Предметы';b.setAttribute('aria-pressed',false);b.onclick=()=>toggleIt();$('#tabs').append(b)}
+$('#itx').onclick=()=>toggleIt(false);$('#itq').oninput=drawIt;
+document.querySelectorAll('#tabs button[data-id]').forEach(b=>b.addEventListener('click',()=>toggleIt(false)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleIt(false)});
+window.addEventListener('resize',()=>{if($('#itp').classList.contains('show'))$('#itp').style.setProperty('--hh',document.querySelector('header').offsetHeight+'px')});
+{const o=toggleArc;toggleArc=function(on){if(on!==false&&(on===true||!$('#arcp').classList.contains('show')))toggleIt(false);return o(on)}}
 setMap('dam');
 </script>
 </body>
